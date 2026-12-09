@@ -135,11 +135,29 @@ function lineChart(id, series, o = {}) {
     h += yt.map(v => `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${esc((o.axf || axf)(v))}</text>`).join('');
     h += xTicks(x0, x1, W - m.l - m.r, narrow).map(([t, l]) => `<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`).join('');
     if (o.zero && y0 < 0) h += `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
-    for (const s of ser) {
-      let d = '', pen = false;
-      for (const p of s.pts) { if (p[1] == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1); pen = true; }
-      h += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
-    }
+    const base = Y(o.log ? 10 ** t0 : (t0 <= 0 && t1 >= 0 ? 0 : t0));
+    const anim = !fig._drawn ? ' anim' : '';
+    let defs = '<defs>', areas = '', lines = '', ends = '';
+    ser.forEach((s, si) => {
+      let d = '', pen = false, segs = [], cur = [];
+      for (const p of s.pts) {
+        if (p[1] == null) { pen = false; if (cur.length) segs.push(cur); cur = []; continue; }
+        const px = X(p[0]).toFixed(1), py = Y(p[1]).toFixed(1);
+        d += (pen ? 'L' : 'M') + px + ',' + py; pen = true; cur.push([px, py]);
+      }
+      if (cur.length) segs.push(cur);
+      const area = s.area != null ? s.area : (!s.dash && !o.log && ser.length <= 3 && o.area !== false);
+      if (area) {
+        const gid = `g-${id}-${si}`;
+        defs += `<linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity="${si ? .14 : .24}"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`;
+        for (const sg of segs) if (sg.length > 1) areas += `<path class="area${anim}" d="M${sg[0][0]},${base.toFixed(1)}L${sg.map(q => q.join(',')).join('L')}L${sg[sg.length - 1][0]},${base.toFixed(1)}Z" fill="url(#${gid})"/>`;
+      }
+      lines += `<path class="ln${s.dash ? "" : anim}" ${s.dash ? '' : 'pathLength="1"'} d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || (s.dash ? 1.6 : 2.2)}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+      const lp = segs.length ? segs[segs.length - 1].slice(-1)[0] : null;
+      if (lp && !s.dash) ends += `<circle class="end${anim}" cx="${lp[0]}" cy="${lp[1]}" r="3.5" fill="${s.color}" stroke="var(--bg)" stroke-width="2"/>`;
+    });
+    h = defs + '</defs>' + h + areas + lines + ends;
+    fig._drawn = true;
     h += `<line class="hl" y1="${m.t}" y2="${H - m.b}" stroke="var(--mute)" stroke-width="1" visibility="hidden"/>`;
     h += ser.map((s, i) => `<circle class="hc" data-i="${i}" r="4.5" fill="${s.color}" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>`).join('');
     svg.innerHTML = h;
@@ -190,6 +208,7 @@ function barChart(id, cats, series, o = {}) {
       const cx = m.l + bw * (i + 0.5);
       if (i % every === 0) h += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${esc(fm(c + '-01'))}</text>`;
       let p = 0, n = 0;
+      h += `<g class="col" data-i="${i}">`;
       for (const s of series) {
         const v = s.vals[i] || 0; if (!v) continue;
         const a = v > 0 ? p : n, b = a + v; if (v > 0) p = b; else n = b;
@@ -197,6 +216,7 @@ function barChart(id, cats, series, o = {}) {
         if (hh > 1.5) h += `<rect x="${cx - w / 2}" y="${(y1 + (v > 0 ? 1 : 0)).toFixed(1)}" width="${w}" height="${(hh - 1).toFixed(1)}" rx="2" fill="${s.color}"/>`;
       }
       if (o.net) h += `<circle cx="${cx}" cy="${Y(o.net[i])}" r="${narrow ? 3 : 4}" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"/>`;
+      h += '</g>';
     });
     h += `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
     h += cats.map((c, i) => `<rect class="hit" data-i="${i}" x="${m.l + bw * i}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent"/>`).join('');
@@ -206,14 +226,15 @@ function barChart(id, cats, series, o = {}) {
   if (!fig._bbound) {
     fig._bbound = true;
     svg.addEventListener('pointermove', ev => {
-      const t = ev.target.closest('.hit'); if (!t) return hideTip(fig);
+      const t = ev.target.closest('.hit'); if (!t) { fig.classList.remove('hov'); return hideTip(fig); }
       const { cats, series, o, fmt } = fig._bars, i = +t.dataset.i, c = cats[i];
+      fig.classList.add('hov'); svg.querySelectorAll('.col').forEach(g => g.classList.toggle('on', +g.dataset.i === i));
       const r = svg.getBoundingClientRect();
       let rows = series.map(s => `<div class="r"><span>${sw(s.color)}${esc(s.name)}</span><b>${esc(fmt(s.vals[i] || 0))}</b></div>`).join('');
       if (o.net) rows += `<div class="r"><span>${sw('var(--ink)')}${esc(o.netName || 'Neto')}</span><b>${esc(fmt(o.net[i]))}</b></div>`;
       tipAt(fig, ev.clientX - r.left, ev.clientY - r.top, `<b>${esc(MESL[+c.slice(5, 7) - 1] + ' ' + c.slice(0, 4))}</b>${rows}`);
     });
-    svg.addEventListener('pointerleave', () => hideTip(fig));
+    svg.addEventListener('pointerleave', () => { hideTip(fig); fig.classList.remove('hov'); });
   }
 }
 const monthsOf = (a, b) => { const out = []; let y = +a.slice(0, 4), m = +a.slice(5, 7); const ye = +b.slice(0, 4), me = +b.slice(5, 7); while (y < ye || (y === ye && m <= me)) { out.push(y + '-' + String(m).padStart(2, '0')); if (++m > 12) { m = 1; y++; } } return out; };
@@ -258,7 +279,11 @@ function render() {
     ['Inflación mensual', im[0] ? N1.format(im[1]) + ' %' : '—', im[0] ? `${MESL[+im[0].slice(5, 7) - 1]} · ${N1.format(last('infIa')[1])} % interanual` : ''],
     ['Riesgo país', rp ? N0.format(rp[1]) + ' pb' : '—', rp ? fd(rp[0]) + ' · fuente no oficial' : 'sin datos']
   ];
-  $('#kpis').innerHTML = K.map(k => `<div class="k${k[3] ? ' hi' : ''}"><div class="l">${esc(k[0])}</div><div class="v">${esc(k[1])}</div><div class="d">${esc(k[2])}</div></div>`).join('');
+  const tone = t => /^\+/.test(t) ? 'up' : /^−/.test(t) ? 'down' : '';
+  $('#kpis').innerHTML = K.map(k => {
+    const m = String(k[2]).match(/^([+−]\S+(?: \S+ M| %)?)\s(.*)$/), t = m ? tone(m[1]) : '';
+    return `<div class="k${k[3] ? ' hi' : ''}"><div class="l">${esc(k[0])}</div><div class="v">${esc(k[1])}</div><div class="d">${t ? `<span class="chip ${t}">${esc(m[1])}</span> ${esc(m[2])}` : esc(k[2])}</div></div>`;
+  }).join('');
 
   /* puente */
   const rest = otr - (ok(oro) ? oro : 0) - (ok(yuan) ? yuan : 0);
@@ -271,7 +296,7 @@ function render() {
   ];
   const subs = [['Oro (estimado)', oro], ['Yuanes del swap (estimado)', yuan], ['Resto', rest]];
   const mx = Math.max(1, ...flows.map(f => Math.abs(f[2])));
-  const bar = (v, sub) => { const w = Math.abs(v) / mx * 50; return `<div class="tr"><div class="c" style="left:50%"></div>${ok(v) ? `<div class="b" style="left:${v < 0 ? 50 - w : 50}%;width:${w}%;background:${v < 0 ? 'var(--neg)' : 'var(--pos)'}${sub ? ';opacity:.5' : ''}"></div>` : ''}</div>`; };
+  const bar = (v, sub) => { const w = Math.abs(v) / mx * 50; return `<div class="tr"><div class="c" style="left:50%"></div>${ok(v) ? `<div class="b ${v < 0 ? 'n' : 'p'}" style="left:${v < 0 ? 50 - w : 50}%;width:${w}%;background:${v < 0 ? 'var(--neg)' : 'var(--pos)'}${sub ? ';opacity:.5' : ''}"></div>` : ''}</div>`; };
   const row = (cls, nm, tr, val) => `<div class="br ${cls}"><div class="nm">${nm}</div>${tr}<div class="val">${val}</div></div>`;
   let bh = row('tot first', `Reservas al ${esc(fd(base))}`, '<div class="tr"></div>', esc(usd(r0)));
   for (const f of flows) {
@@ -500,6 +525,19 @@ async function boot() {
   if (META) { try { n = await live(); } catch (e) { n = 0; } }
   if (n && S.res && S.res.length) { LIVE = true; render(); status('live'); }
   else status(snap ? 'snapOnly' : 'fail');
+}
+/* sección activa en la navegación */
+{
+  const links = [...document.querySelectorAll('nav.scroll a')], map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const vis = new Map();
+  const io = new IntersectionObserver(ents => {
+    for (const en of ents) vis.set(en.target.id, en.isIntersecting ? en.intersectionRatio : 0);
+    let best = null, br = 0; for (const [k, r] of vis) if (r > br) { br = r; best = k; }
+    links.forEach(a => a.classList.toggle('on', a === map.get(best)));
+    const a = map.get(best), nav = a && a.parentNode;
+    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - 40, behavior: 'smooth' });
+  }, { rootMargin: '-30% 0px -55% 0px', threshold: [0, .01, .25, .5, 1] });
+  for (const id of map.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
 }
 boot();
 }

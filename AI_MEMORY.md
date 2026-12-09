@@ -12,7 +12,7 @@ El usuario ve que el BCRA anuncia compras de dólares todo el tiempo, pero las r
 - Datos: `public/data/snapshot.json` (`{generado, desde, series:{clave:[[fecha,valor],...]}, externos:{dolares, riesgoPais}}`) generado por `scripts/build_snapshot.py`. La lista de series está en `public/data/series.json` (`monetarias`: clave→id v4.0, `cambiarias`: clave→código).
 - Carga en `boot()`: lee series.json y snapshot → `render()` → `live()` pide en paralelo a la API solo desde (última fecha − 10 días) y fusiona con `merge()` → vuelve a renderizar. Si todas las consultas fallan, queda la copia (el estado lo dice).
 - La API del BCRA responde con `Access-Control-Allow-Origin: *`, así que funciona desde el navegador.
-- Gráficos: SVG propios (`lineChart`, `barChart`) con ResizeObserver, tooltip y cruz. Paleta categórica validada del skill de dataviz (azul, naranja, aqua, amarillo, magenta, en ese orden fijo).
+- Gráficos: SVG propios (`lineChart`, `barChart`) con ResizeObserver, tooltip y cruz. `lineChart` rellena con degradé las series sólidas cuando hay hasta 3 y no es escala log (`s.area` u `o.area:false` lo fuerzan), marca el último punto y anima el trazo sólo en el primer dibujo (`fig._drawn`). `barChart` agrupa cada mes en `<g class="col">` para atenuar el resto al pasar el mouse. Paleta categórica validada del skill de dataviz (azul, naranja, aqua, amarillo, magenta, en ese orden fijo).
 - Configuración del usuario (qué restar a las netas y período) en localStorage: claves `bcraMonitor.cfg` y `bcraMonitor.p`.
 
 ## Publicación (Cloudflare Pages)
@@ -54,6 +54,7 @@ El usuario ve que el BCRA anuncia compras de dólares todo el tiempo, pero las r
 
 ## Historial de cambios
 
+- 2026-12-09: Mejora gráfica. Encabezado con degradé y retícula, cifras clave en tarjetas con variación en chip verde/rojo, selector de período segmentado, navegación con píldoras y sección activa (IntersectionObserver), secciones numeradas y alternadas, leyendas en píldoras, tooltips translúcidos, áreas con degradé y animación de trazo, barras del puente animadas con degradé, calculadora y cifras en tarjetas, tablas con encabezados en versalitas. No usar `font-variant-numeric: tabular-nums` ni `ss01`: en Schibsted Grotesk ensanchan puntos y comas ("1 . 977").
 - 2026-12-09: Publicado en GitHub (`apologr12/monitor-bcra`) y Cloudflare Pages (`https://monitor-bcra.pages.dev`) con integración de Git (Opción A). Permisos de escritura de GitHub Actions y workflow `Actualizar datos del BCRA` verificados en producción, junto con cabeceras CSP (`public/_headers`) y carga de `/data/snapshot.json`.
 - 2026-12-09: Preparado para Cloudflare Pages. Sitio movido a `public/`; `wrangler.toml`, `_headers` (CSP y caché), favicon, `.gitignore`; workflow con dos corridas diarias, opción de subida directa con wrangler y `git pull --rebase`; script de snapshot tolerante a fallas. Repo git inicializado.
 - 2026-12-04: Primera versión. Puente de reservas, calculadora de netas, detección de pagos, tipo de cambio implícito, pesos y factores de la base, inflación y tasas, dólar y bandas, balance, metodología. Script de snapshot y workflow diario de GitHub Actions.
