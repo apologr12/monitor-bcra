@@ -1,0 +1,4 @@
+# Configuración de Cloudflare Pages. Cloudflare publica solo la carpeta public/.
+name = "monitor-bcra"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-01"

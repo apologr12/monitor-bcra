@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor BCRA</title>
+<meta name="description" content="Reservas brutas y netas, compras de divisas, pagos de deuda, base monetaria y respaldo del peso, con datos oficiales del BCRA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="band top">
+  <div class="wrap hd"><div>
+    <h1 id="titulo">Cargando datos oficiales del BCRA…</h1>
+    <p class="lead" id="bajada">Reservas, compras de divisas, pagos de deuda y respaldo del peso, a partir de las series publicadas por el Banco Central de la República Argentina.</p>
+    <div class="status"><span class="dot" id="dot"></span><span id="estado">Buscando datos…</span></div>
+    <div class="ctrl" role="group" aria-label="Período de análisis">
+      <button class="seg" data-p="30d" aria-pressed="false">30 días</button>
+      <button class="seg" data-p="90d" aria-pressed="false">90 días</button>
+      <button class="seg" data-p="ytd" aria-pressed="true">Año en curso</button>
+      <button class="seg" data-p="12m" aria-pressed="false">12 meses</button>
+      <button class="seg" data-p="all" aria-pressed="false">Desde 2024</button>
+    </div>
+  </div>
+  <div class="kgrid" id="kpis" aria-label="Cifras clave"></div>
+  </div>
+</header>
+
+<nav class="scroll band" aria-label="Secciones" style="padding-block:6px">
+  <a href="#puente">Adónde fueron los dólares</a>
+  <a href="#netas">Reservas netas</a>
+  <a href="#deuda">Pagos de deuda</a>
+  <a href="#respaldo">Respaldo del peso</a>
+  <a href="#pesos">Pesos emitidos</a>
+  <a href="#precios">Inflación y tasas</a>
+  <a href="#dolar">Dólar</a>
+  <a href="#balance">Balance BCRA</a>
+  <a href="#metodo">Metodología</a>
+</nav>
+
+<main>
+<section class="band sec" id="puente">
+  <div class="wrap">
+    <h2 id="puenteT">Adónde fueron los dólares</h2>
+    <p class="sub">El BCRA explica cada día la variación de sus reservas en cinco conceptos. Sumándolos se ve qué parte de lo comprado quedó y qué parte salió.</p>
+    <div class="two">
+      <div>
+        <h3 id="puenteH">Variación de reservas brutas en el período</h3>
+        <div class="bridge" id="bridge"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div>
+        <h3>Explicación mensual de la variación de reservas</h3>
+        <div class="lg" id="flowsLg"></div>
+        <div class="fig tall" id="flows"><svg role="img" aria-label="Barras mensuales de factores de variación de reservas"></svg><div class="tip"></div></div>
+        <p class="note">USD millones por mes. Arriba del cero, lo que sumó; abajo, lo que restó. El punto negro es la variación neta del mes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="netas">
+  <div class="wrap">
+    <h2 id="netasT">Reservas brutas y netas</h2>
+    <p class="sub">Las reservas brutas incluyen dólares que no son del BCRA: encajes de los ahorristas, el swap con China, préstamos REPO. Las netas los restan. No hay una definición oficial única, así que podés elegir qué restar.</p>
+    <div class="two wide">
+      <div class="sticky">
+        <div class="lg" id="resLg"></div>
+        <div class="fig xl" id="resChart"><svg role="img" aria-label="Reservas brutas y netas estimadas"></svg><div class="tip"></div></div>
+        <p class="note">USD millones. Las netas se recalculan día por día con el tipo de cambio yuan/dólar del BCRA y los saldos de encajes de cada fecha.</p>
+      </div>
+      <div class="panel calc" id="calc">
+        <h3>Qué restar a las brutas</h3>
+        <label><input type="checkbox" id="cEnc"><span>Encajes en dólares<small>Cuentas corrientes en moneda extranjera en el BCRA (serie 1243). Son depósitos de ahorristas.</small></span><span class="amt" id="aEnc"></span></label>
+        <label><input type="checkbox" id="cSwap"><span>Swap con el Banco Popular de China<small>Son yuanes prestados. Renovado en agosto de 2026 hasta 2031.</small></span><span class="amt" id="aSwap"></span></label>
+        <div class="row">
+          <label>Restar <select id="swapModo"><option value="total">el swap completo</option><option value="tramo">sólo el tramo activado</option></select></label>
+          <label>Total (M CNY) <input type="number" id="swapCny" min="0" step="1000"></label>
+          <label>Activado (M CNY) <input type="number" id="tramoCny" min="0" step="1000"></label>
+        </div>
+        <label><input type="checkbox" id="cRepo"><span>REPO con bancos internacionales<small>Saldo vigente según las fechas de abajo (fecha, USD M). Línea actual: USD 6.000 M, vence en 2028.</small></span><span class="amt" id="aRepo"></span></label>
+        <div class="row" style="display:block"><textarea id="repoTl" aria-label="Historial de saldo REPO: una línea por cambio, fecha y saldo en USD millones" spellcheck="false"></textarea></div>
+        <label><input type="checkbox" id="cBop"><span>BOPREAL, LEDIV y LEBAC en dólares<small>Letras del BCRA en dólares (serie 158). Deuda del BCRA, en buena parte a más de un año.</small></span><span class="amt" id="aBop"></span></label>
+        <label><input type="checkbox" id="cTes"><span>Depósitos del Tesoro en dólares en el BCRA<small>Serie 1266 dividida por el tipo de cambio de valuación.</small></span><span class="amt" id="aTes"></span></label>
+        <div class="row"><label>Otros pasivos de corto plazo (USD M) <input type="number" id="otros" step="100"></label></div>
+        <div class="row"><label>Oro del BCRA (millones de onzas) <input type="number" id="oroOz" step="0.01" min="0"></label></div>
+        <div class="res"><span>Reservas netas estimadas</span><b id="aNet"></b></div>
+        <p class="note">Tus ajustes se guardan en este navegador y cambian toda la página.</p>
+        <button class="btn" id="reset" type="button">Volver a los valores por defecto</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="deuda">
+  <div class="wrap">
+    <h2 id="deudaT">Movimientos grandes con organismos y sector público</h2>
+    <p class="sub">Días en que las reservas se movieron más de USD 300 M por operaciones con organismos internacionales (FMI, BID, Banco Mundial, BIS) o por otras operaciones del sector público (pagos de bonos del Tesoro, colocaciones). Una salida suele ser un pago de capital o intereses; una entrada, un desembolso o una colocación de deuda.</p>
+    <div class="scroll" style="margin-top:14px"><table class="stack" id="deudaTb"></table></div>
+  </div>
+</section>
+
+<section class="band sec" id="respaldo">
+  <div class="wrap">
+    <h2 id="respT">Cuánto valdría el dólar si los pesos se cambiaran por reservas</h2>
+    <p class="sub">Tipo de cambio implícito: pesos en circulación divididos por dólares disponibles. Es un ejercicio teórico (la convertibilidad 1 a 1 fue esto con la base monetaria), útil para medir cuántos pesos hay por cada dólar del BCRA.</p>
+    <div class="two">
+      <div>
+        <div class="scroll"><table id="respTb"></table></div>
+        <p class="note">Pesos por dólar; entre paréntesis, cuántas veces el mayorista oficial. Efectivo del público: billetes y monedas fuera de los bancos. M2: efectivo más cuentas corrientes y cajas de ahorro en pesos. M3: M2 más plazos fijos.</p>
+      </div>
+      <div>
+        <h3>Base monetaria por dólar de reserva, frente al oficial</h3>
+        <div class="lg" id="impLg"></div>
+        <div class="fig" id="impChart"><svg role="img" aria-label="Tipo de cambio implícito frente al oficial"></svg><div class="tip"></div></div>
+        <p class="note">Escala logarítmica. La línea de base sobre netas se corta cuando las netas son negativas o casi nulas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="pesos">
+  <div class="wrap">
+    <h2 id="pesosT">Pesos emitidos</h2>
+    <p class="sub">Base monetaria: billetes y monedas más las cuentas corrientes de los bancos en el BCRA. El BCRA informa qué operaciones la hicieron subir o bajar.</p>
+    <div class="figs" id="pesosF"></div>
+    <div class="two">
+      <div>
+        <h3>Agregados en términos reales</h3>
+        <div class="lg" id="realLg"></div>
+        <div class="fig" id="realChart"><svg role="img" aria-label="Base monetaria y M2 privado en términos reales"></svg><div class="tip"></div></div>
+        <p class="note">Índice: inicio del período = 100, deflactado por UVA (sigue al CER, que sigue a la inflación con rezago).</p>
+      </div>
+      <div>
+        <h3>Factores de explicación de la base monetaria</h3>
+        <div class="scroll"><table id="factTb"></table></div>
+        <p class="note">Suma de las series diarias 46 a 59 del BCRA en el período.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="precios">
+  <div class="wrap">
+    <h2 id="precT">Inflación y tasas</h2>
+    <div class="figs" id="precF"></div>
+    <div class="two">
+      <div>
+        <h3>Inflación mensual (IPC, INDEC)</h3>
+        <div class="fig" id="inflChart"><svg role="img" aria-label="Inflación mensual"></svg><div class="tip"></div></div>
+      </div>
+      <div>
+        <h3>Tasas en pesos frente a la inflación interanual</h3>
+        <div class="lg" id="tasLg"></div>
+        <div class="fig" id="tasChart"><svg role="img" aria-label="Tasas de interés e inflación interanual"></svg><div class="tip"></div></div>
+        <p class="note">% nominal anual. Cuando las tasas están por encima de la inflación, la tasa real es positiva.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="dolar">
+  <div class="wrap">
+    <h2 id="dolT">Dólar oficial y bandas</h2>
+    <div class="two">
+      <div>
+        <div class="lg" id="fxLg"></div>
+        <div class="fig" id="fxChart"><svg role="img" aria-label="Tipo de cambio mayorista y bandas cambiarias"></svg><div class="tip"></div></div>
+        <p class="note">Pesos por dólar. Mayorista de referencia (Com. A 3500) y límites de la banda cambiaria.</p>
+      </div>
+      <div>
+        <h3>Cotizaciones del mercado y brecha</h3>
+        <div class="scroll"><table id="brechaTb"></table></div>
+        <p class="note" id="brechaN">Fuente: dolarapi.com (no oficial). Brecha frente al mayorista del BCRA.</p>
+        <h3 style="margin-top:18px">Riesgo país</h3>
+        <div class="fig" id="rpChart" style="height:200px;min-height:200px"><svg role="img" aria-label="Riesgo país"></svg><div class="tip"></div></div>
+        <p class="note">Puntos básicos, EMBI de JP Morgan vía argentinadatos.com (no oficial).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sec" id="balance">
+  <div class="wrap">
+    <h2>Partidas del balance del BCRA y del sistema</h2>
+    <p class="sub">Variación en el período elegido arriba.</p>
+    <div class="scroll" style="margin-top:12px"><table class="stack" id="balTb"></table></div>
+  </div>
+</section>
+
+<section class="band sec" id="metodo">
+  <div class="wrap">
+    <h2>Metodología y fuentes</h2>
+    <p>Todas las series salen de la API pública del BCRA (<code>api.bcra.gob.ar/estadisticas/v4.0/monetarias</code> y <code>estadisticascambiarias/v1.0</code>). La página intenta leerlas en vivo; si no puede, usa la última copia guardada en <code>data/snapshot.json</code>.</p>
+    <p><strong>Adónde fueron los dólares:</strong> series diarias 78 (compras de divisas), 79 (organismos internacionales), 80 (otras operaciones del sector público), 81 (efectivo mínimo) y 82 (otras operaciones). Dentro de "otras", el efecto del oro se estima como onzas × variación del precio de la onza (cotización XAU del BCRA), y el del yuan como monto del swap × variación del yuan (CNY). El resto incluye otras monedas, bonos y ajustes.</p>
+    <p><strong>Reservas netas:</strong> estimación propia, no oficial. Por defecto se restan encajes, swap con China completo (valuado al yuan de cada día) y REPO. Consultoras privadas también restan BOPREAL, depósitos del Tesoro, SEDESA y deuda con el BIS; activá esas casillas para acercarte a sus cifras. La meta del FMI usa una definición propia que no se puede replicar con datos públicos diarios.</p>
+    <p><strong>Saldos REPO por defecto</strong> (aproximados): USD 1.000 M desde enero de 2025, 3.000 M desde junio de 2025, 6.000 M desde enero de 2026 (refinanciados en julio de 2026 hasta septiembre de 2028).</p>
+    <p><strong>Oro:</strong> por defecto 1,98 millones de onzas troy (unas 61,7 toneladas), la tenencia que el BCRA informa desde hace años.</p>
+    <p><strong>Pagos de deuda:</strong> la API no detalla el destino de cada pago. Se marcan los días con movimientos mayores a USD 300 M en las series 79 y 80 y se señalan los que coinciden con los vencimientos de Bonares y Globales (9 de enero y 9 de julio).</p>
+    <details><summary>Series usadas</summary><div class="scroll"><table id="serTb"></table></div></details>
+  </div>
+</section>
+</main>
+<footer class="band"><div class="wrap">Proyecto independiente, sin relación con el BCRA. Los cálculos derivados (reservas netas, efecto oro y yuan, tipos de cambio implícitos) son estimaciones.</div></footer>
+<script src="app.js"></script>
+</body>
+</html>
