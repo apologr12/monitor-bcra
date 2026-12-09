@@ -2,6 +2,9 @@
 
 Página web que junta en un solo lugar los datos oficiales del Banco Central de la República Argentina (BCRA) para responder una pregunta concreta: **si el BCRA compra tantos dólares, ¿por qué las reservas no suben en la misma medida?**
 
+- **Sitio publicado:** https://monitor-bcra.pages.dev
+- **Repositorio:** https://github.com/apologr12/monitor-bcra
+
 Con los datos al 2 de diciembre de 2026: en 2026 el BCRA compró USD 16.495 M, pero las reservas brutas subieron USD 7.710 M. La diferencia se explica casi toda por los organismos internacionales (−USD 6.147 M), las operaciones de deuda del sector público (−USD 3.210 M) y la baja del oro (unos −USD 1.531 M de valuación).
 
 ## Qué muestra
@@ -52,9 +55,9 @@ Cómo funciona la automatización: un workflow de GitHub Actions (`.github/workf
 
 ### Opción A (recomendada): integración con Git
 
-1. **Subir el proyecto a GitHub.** Crear un repositorio vacío (por ejemplo `monitor-bcra`) y, desde esta carpeta:
+1. **Subir el proyecto a GitHub.** Crear un repositorio vacío (`apologr12/monitor-bcra`) y, desde esta carpeta:
    ```bash
-   git remote add origin https://github.com/TU_USUARIO/monitor-bcra.git
+   git remote add origin https://github.com/apologr12/monitor-bcra.git
    git push -u origin main
    ```
 2. **Permitir que el workflow commitee.** En GitHub: Settings → Actions → General → Workflow permissions → *Read and write permissions* → Save.

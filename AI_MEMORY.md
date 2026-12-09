@@ -17,11 +17,11 @@ El usuario ve que el BCRA anuncia compras de dólares todo el tiempo, pero las r
 
 ## Publicación (Cloudflare Pages)
 
-- Destino: Cloudflare Pages, carpeta `public/` (definida en `wrangler.toml`, proyecto `monitor-bcra`). Sin build command.
-- Automatización: `.github/workflows/actualizar-datos.yml` corre lunes a viernes a las 13:17 y 22:47 UTC (y a mano o al subir código), ejecuta `scripts/build_snapshot.py` y commitea `public/data/snapshot.json` si cambió. Opción A (recomendada): integración Git de Cloudflare, cada commit publica. Opción B: variable `CF_DIRECT_UPLOAD=true` + secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, publica con `cloudflare/wrangler-action`.
-- `public/_headers` define una CSP: si se agrega una fuente externa nueva en `app.js`, hay que sumarla a `connect-src`, o el navegador la bloquea en producción.
+- Repositorio público en GitHub: `https://github.com/apologr12/monitor-bcra` (rama `main`, permisos de escritura habilitados para GitHub Actions).
+- Sitio publicado en Cloudflare Pages (Opción A, integración con Git): `https://monitor-bcra.pages.dev`, carpeta `public/` (definida en `wrangler.toml`, proyecto `monitor-bcra`), sin build command.
+- Automatización: `.github/workflows/actualizar-datos.yml` corre lunes a viernes a las 13:17 y 22:47 UTC (y a mano o al subir código), ejecuta `scripts/build_snapshot.py` y commitea `public/data/snapshot.json` solo si cambiaron los datos (si no hubo cambios, termina en éxito sin commit). Con la integración Git de Cloudflare activa (Opción A), cada commit a `main` vuelve a publicar el sitio solo. Opción B (inactiva): variable `CF_DIRECT_UPLOAD=true` + secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, publica con `cloudflare/wrangler-action`.
+- `public/_headers` define una CSP: si se agrega una fuente externa nueva en `app.js`, hay que sumarla a `connect-src`, o el navegador la bloquea en producción. Verificada activa en `https://monitor-bcra.pages.dev` junto con caché de 10 minutos para `/data/*`.
 - El script es tolerante a fallas: conserva series anteriores si alguna falla y sale con error (sin escribir) si fallan las reservas, si la serie de reservas retrocede o si falla más de la mitad.
-- Desde la sesión de desarrollo no hubo acceso a GitHub (token inválido) ni a ninguna cuenta de Cloudflare (el token conectado no ve cuentas), así que el repo y el proyecto los crea el usuario. Se entregó la carpeta con un repo git inicializado (rama `main`).
 
 ## Series clave (API monetarias v4.0)
 
@@ -54,5 +54,6 @@ El usuario ve que el BCRA anuncia compras de dólares todo el tiempo, pero las r
 
 ## Historial de cambios
 
+- 2026-12-09: Publicado en GitHub (`apologr12/monitor-bcra`) y Cloudflare Pages (`https://monitor-bcra.pages.dev`) con integración de Git (Opción A). Permisos de escritura de GitHub Actions y workflow `Actualizar datos del BCRA` verificados en producción, junto con cabeceras CSP (`public/_headers`) y carga de `/data/snapshot.json`.
 - 2026-12-09: Preparado para Cloudflare Pages. Sitio movido a `public/`; `wrangler.toml`, `_headers` (CSP y caché), favicon, `.gitignore`; workflow con dos corridas diarias, opción de subida directa con wrangler y `git pull --rebase`; script de snapshot tolerante a fallas. Repo git inicializado.
 - 2026-12-04: Primera versión. Puente de reservas, calculadora de netas, detección de pagos, tipo de cambio implícito, pesos y factores de la base, inflación y tasas, dólar y bandas, balance, metodología. Script de snapshot y workflow diario de GitHub Actions.
